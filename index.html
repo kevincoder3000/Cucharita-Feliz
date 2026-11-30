@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <!-- Iconos (FontAwesome) -->
@@ -19,32 +19,34 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <!-- ENCABEZADO / MAPA DEL SITIO -->
-
-    <!-- Barra superior de la página -->
-    <div class="site-navbar">
+    <!-- BARRA SUPERIOR COMPARTIDA -->
+    <header class="site-navbar">
       <div class="nav-brand" data-route="inicio">
-        <i class="fa-solid fa-spoon"></i>
-        <span><strong>Cucharita</strong> <em class="text-pink">Feliz</em></span>
-        <!-- AGREGADO: eslogan -->
-        <small class="brand-slogan">
-          Una cucharada de felicidad en cada antojo
-        </small>
+        <div class="logo-spoon-sm" aria-hidden="true">
+          <div class="spoon-head-sm">
+            <span class="eye left"></span>
+            <span class="eye right"></span>
+            <span class="smile"></span>
+          </div>
+          <div class="spoon-handle-sm"></div>
+        </div>
+        <div class="nav-brand-stack">
+          <strong>Cucharita</strong>
+          <em class="text-pink">Feliz</em>
+        </div>
       </div>
 
-      <div class="nav-links">
+      <nav class="nav-links" aria-label="Navegación principal">
         <button class="nav-link active" data-route="inicio">Inicio</button>
         <button class="nav-link" data-route="catalogo">Catálogo</button>
         <button class="nav-link" data-route="nosotros">Nosotros</button>
         <button class="nav-link" data-route="contacto">Contacto</button>
-      </div>
+      </nav>
 
       <div class="nav-actions">
-        <!-- AGREGADO: botón de búsqueda -->
         <button class="icon-btn" title="Buscar" data-route="catalogo">
           <i class="fa-solid fa-magnifying-glass"></i>
         </button>
-
         <button class="icon-btn" title="Mi cuenta">
           <i class="fa-regular fa-user"></i>
         </button>
@@ -57,11 +59,12 @@
           <span class="cart-badge" id="cart-count">0</span>
         </button>
       </div>
-    </div>
-    <!-- CONTENEDOR DINÁMICO DE VISTAS (VACÍO POR AHORA) -->
+    </header>
+
+    <!-- CONTENEDOR DINÁMICO DE VISTAS -->
     <main id="app-content" class="view-container">
+      <!-- VISTA INICIO -->
       <section id="view-inicio" class="view-section active" data-title="Inicio">
-        <!-- Banner Principal (Hero) -->
         <div class="hero-banner">
           <div class="hero-info">
             <h1>
@@ -79,7 +82,6 @@
               Comprar ahora
             </button>
 
-            <!-- AGREGADO: decoración de corazón -->
             <i class="fa-regular fa-heart hero-heart"></i>
           </div>
 
@@ -89,27 +91,23 @@
               <span>Torta Especial de Chocolate</span>
             </div>
 
-            <!-- AGREGADO: imagen principal -->
             <img
               src="img/hero-postres.png"
               alt="Postres artesanales de Cucharita Feliz"
               class="hero-image"
+              onerror="this.style.display = 'none'"
             />
           </div>
         </div>
 
-        <!-- Sección Nuestros Destacados -->
         <div class="featured-section">
           <h2 class="section-divider">
             <i class="fa-solid fa-cupcake"></i>
-            <span>Postres destacados</span>
+            <span>Nuestros destacados</span>
           </h2>
 
-          <div class="featured-grid" id="featured-list">
-            <!-- Se llena automáticamente desde script.js -->
-          </div>
+          <div class="featured-grid" id="featured-list"></div>
 
-          <!-- AGREGADO: indicadores decorativos -->
           <div class="slider-dots">
             <span class="active"></span>
             <span></span>
@@ -117,7 +115,6 @@
           </div>
         </div>
 
-        <!-- AGREGADO: beneficios de la tienda -->
         <div class="benefits-bar">
           <div class="benefit-item">
             <i class="fa-solid fa-cake-candles"></i>
@@ -136,12 +133,12 @@
         </div>
       </section>
 
+      <!-- VISTA CATÁLOGO -->
       <section
         id="view-catalogo"
-        class="view-section catalog-window"
+        class="view-section catalog-section"
         data-title="Catálogo"
       >
-        <!-- Contenedor principal: Sidebar Categorías + Cuadrícula de Postres -->
         <div class="catalog-layout">
           <!-- Barra lateral izquierda -->
           <aside class="catalog-sidebar">
@@ -160,12 +157,11 @@
                 <span>Postres en vaso</span>
               </li>
               <li class="category-item" data-category="Cupcakes">
-                <i class="fa-solid fa-muffin"></i>
-                <!-- Si tu versión gratuita de FA no muestra fa-muffin, usa fa-cookie-bite -->
+                <i class="fa-solid fa-cookie-bite"></i>
                 <span>Cupcakes</span>
               </li>
               <li class="category-item" data-category="Galletas">
-                <i class="fa-solid fa-cookie-bite"></i>
+                <i class="fa-solid fa-cookie"></i>
                 <span>Galletas</span>
               </li>
               <li class="category-item" data-category="Otros">
@@ -177,335 +173,60 @@
 
           <!-- Área derecha de productos -->
           <div class="catalog-main">
-            <h2 class="catalog-title">Catálogo de Postres</h2>
+            <div class="catalog-header-row">
+              <h2 class="catalog-title">Catálogo de Postres</h2>
+              <div class="catalog-search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input
+                  type="text"
+                  id="buscar-postre"
+                  placeholder="Buscar postre..."
+                  aria-label="Buscar postre"
+                />
+              </div>
+            </div>
+
             <div class="catalog-grid" id="catalog-grid">
               <!-- Se llena dinámicamente desde script.js -->
             </div>
           </div>
         </div>
       </section>
+
+      <!-- VISTA DETALLE -->
       <section
         id="view-detalle"
         class="view-section"
         data-title="Detalle del Producto"
       ></section>
+
+      <!-- VISTA CARRITO -->
       <section
         id="view-carrito"
-        class="view-section catalog-window"
+        class="view-section"
         data-title="Carrito"
-      >
-        <!-- Pestaña superior estilo ventana + Botón Volver -->
-        <div class="window-top-bar">
-          <div class="window-tab-badge">4. Carrito de Compras</div>
-          <button
-            class="btn-back"
-            data-route="catalogo"
-            title="Volver al catálogo"
-          >
-            <i class="fa-solid fa-arrow-left"></i> Volver
-          </button>
-        </div>
+      ></section>
 
-        <!-- Barra superior de la página -->
-        <div class="site-navbar">
-          <div class="nav-brand" data-route="inicio">
-            <div class="logo-spoon-sm">
-              <div class="spoon-head-sm">
-                <span class="eye left"></span>
-                <span class="eye right"></span>
-                <span class="smile"></span>
-              </div>
-              <div class="spoon-handle-sm"></div>
-            </div>
-            <div class="nav-brand-stack">
-              <strong>Cucharita</strong>
-              <em class="text-pink">Feliz</em>
-            </div>
-          </div>
-
-          <div class="nav-links">
-            <button class="nav-link" data-route="inicio">Inicio</button>
-            <button class="nav-link" data-route="catalogo">Catálogo</button>
-            <button class="nav-link" data-route="nosotros">Nosotros</button>
-            <button class="nav-link" data-route="contacto">Contacto</button>
-          </div>
-
-          <div class="nav-actions">
-            <button class="icon-btn" title="Mi cuenta">
-              <i class="fa-regular fa-user"></i>
-            </button>
-            <button
-              class="icon-btn cart-btn"
-              data-route="carrito"
-              title="Ver carrito"
-            >
-              <i class="fa-solid fa-cart-shopping"></i>
-              <span class="cart-badge">0</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Contenido principal del Carrito -->
-        <div class="cart-container">
-          <h2 class="cart-title">Tu carrito</h2>
-
-          <!-- Lista dinámica de productos agregados -->
-          <div class="cart-items-list" id="cart-items-list">
-            <!-- Se llena automáticamente desde script.js -->
-          </div>
-
-          <!-- Pie del carrito (Total + Botón Finalizar pedido) -->
-          <div class="cart-summary" id="cart-summary">
-            <div class="cart-total-bar">
-              <span class="total-label">Total:</span>
-              <span class="total-amount" id="cart-total-amount">S/ 0.00</span>
-            </div>
-
-            <button class="btn-checkout" data-route="pedido">
-              Finalizar pedido <i class="fa-solid fa-chevron-right"></i>
-            </button>
-          </div>
-        </div>
-      </section>
+      <!-- VISTA PEDIDO -->
       <section
         id="view-pedido"
         class="view-section"
         data-title="Finalizar Pedido"
       ></section>
+
+      <!-- VISTA NOSOTROS -->
       <section
         id="view-nosotros"
-        class="view-section catalog-window"
+        class="view-section"
         data-title="Nosotros"
-      >
-        <!-- Barra superior de la página -->
-        <div class="site-navbar">
-          <div class="nav-brand" data-route="inicio">
-            <div class="logo-spoon-sm">
-              <div class="spoon-head-sm">
-                <span class="eye left"></span>
-                <span class="eye right"></span>
-                <span class="smile"></span>
-              </div>
-              <div class="spoon-handle-sm"></div>
-            </div>
-            <div class="nav-brand-stack">
-              <strong>Cucharita</strong>
-              <em class="text-pink">Feliz</em>
-            </div>
-          </div>
+      ></section>
 
-          <div class="nav-links">
-            <button class="nav-link" data-route="inicio">Inicio</button>
-            <button class="nav-link" data-route="catalogo">Catálogo</button>
-            <button class="nav-link active" data-route="nosotros">
-              Nosotros
-            </button>
-            <button class="nav-link" data-route="contacto">Contacto</button>
-          </div>
-
-          <div class="nav-actions">
-            <button class="icon-btn" title="Mi cuenta">
-              <i class="fa-regular fa-user"></i>
-            </button>
-            <button
-              class="icon-btn cart-btn"
-              data-route="carrito"
-              title="Ver carrito"
-            >
-              <i class="fa-solid fa-cart-shopping"></i>
-              <span class="cart-badge">0</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Contenido principal: Imagen + Texto "Sobre Nosotros" -->
-        <div class="about-hero">
-          <div class="about-image-box">
-            <!-- Cuando tengas la foto real de los cupcakes, reemplaza el icono por:
-           <img src="img/nosotros-cupcakes.jpg" alt="Cupcakes Cucharita Feliz"> -->
-            <i class="fa-solid fa-cake-candles"></i>
-          </div>
-
-          <div class="about-content">
-            <h2 class="about-title">
-              Sobre Nosotros <i class="fa-regular fa-heart"></i>
-            </h2>
-            <p class="about-description">
-              Somos Cucharita Feliz, un emprendimiento dedicado a endulzar tus
-              momentos especiales con postres caseros, frescos y elaborados con
-              ingredientes de calidad.
-            </p>
-          </div>
-        </div>
-
-        <!-- Tres tarjetas de valores inferiores -->
-        <div class="about-values-grid">
-          <article class="value-card">
-            <i class="fa-solid fa-cookie-bite"></i>
-            <span>Calidad<br />casera</span>
-          </article>
-
-          <article class="value-card">
-            <i class="fa-regular fa-heart"></i>
-            <span>Pasión<br />por lo dulce</span>
-          </article>
-
-          <article class="value-card">
-            <i class="fa-solid fa-leaf"></i>
-            <span>Ingredientes<br />frescos</span>
-          </article>
-        </div>
-      </section>
+      <!-- VISTA CONTACTO -->
       <section
         id="view-contacto"
-        class="view-section catalog-window"
+        class="view-section"
         data-title="Contacto"
-      >
-        <!-- Pestaña superior estilo ventana + Botón Volver -->
-        <div class="window-top-bar">
-          <div class="window-tab-badge">7. Contacto</div>
-          <button class="btn-back" data-route="inicio" title="Volver a Inicio">
-            <i class="fa-solid fa-arrow-left"></i> Volver
-          </button>
-        </div>
-
-        <!-- Barra superior de la página -->
-        <div class="site-navbar">
-          <div class="nav-brand" data-route="inicio">
-            <div class="logo-spoon-sm">
-              <div class="spoon-head-sm">
-                <span class="eye left"></span>
-                <span class="eye right"></span>
-                <span class="smile"></span>
-              </div>
-              <div class="spoon-handle-sm"></div>
-            </div>
-            <div class="nav-brand-stack">
-              <strong>Cucharita</strong>
-              <em class="text-pink">Feliz</em>
-            </div>
-          </div>
-
-          <div class="nav-links">
-            <button class="nav-link" data-route="inicio">Inicio</button>
-            <button class="nav-link" data-route="catalogo">Catálogo</button>
-            <button class="nav-link" data-route="nosotros">Nosotros</button>
-            <button class="nav-link active" data-route="contacto">
-              Contacto
-            </button>
-          </div>
-
-          <div class="nav-actions">
-            <button class="icon-btn" title="Mi cuenta">
-              <i class="fa-regular fa-user"></i>
-            </button>
-            <button
-              class="icon-btn cart-btn"
-              data-route="carrito"
-              title="Ver carrito"
-            >
-              <i class="fa-solid fa-cart-shopping"></i>
-              <span class="cart-badge">0</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Título con líneas decorativas -->
-        <div class="contact-header">
-          <div class="title-sparkles">
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
-          <h2>Contáctanos</h2>
-        </div>
-
-        <!-- Contenido principal: Datos a la izquierda + Formulario a la derecha -->
-        <div class="contact-layout">
-          <!-- Columna izquierda: Información y redes -->
-          <div class="contact-info">
-            <ul class="contact-details">
-              <li>
-                <i class="fa-solid fa-phone"></i>
-                <span>+51 987 654 321</span>
-              </li>
-              <li>
-                <i class="fa-regular fa-envelope"></i>
-                <span>info@cucharitafeliz.pe</span>
-              </li>
-              <li>
-                <i class="fa-solid fa-location-dot"></i>
-                <span>Lima, Perú</span>
-              </li>
-            </ul>
-
-            <div class="social-links">
-              <a
-                href="#"
-                class="social-circle ig"
-                aria-label="Instagram"
-                title="Instagram"
-              >
-                <i class="fa-brands fa-instagram"></i>
-              </a>
-              <a
-                href="#"
-                class="social-circle fb"
-                aria-label="Facebook"
-                title="Facebook"
-              >
-                <i class="fa-brands fa-facebook-f"></i>
-              </a>
-              <a
-                href="#"
-                class="social-circle tt"
-                aria-label="TikTok"
-                title="TikTok"
-              >
-                <i class="fa-brands fa-tiktok"></i>
-              </a>
-            </div>
-          </div>
-
-          <!-- Columna derecha: Formulario -->
-          <form class="contact-form" id="contact-form">
-            <div class="input-group">
-              <i class="fa-regular fa-user"></i>
-              <input
-                type="text"
-                id="contact-nombre"
-                placeholder="Nombre"
-                required
-              />
-            </div>
-
-            <div class="input-group">
-              <i class="fa-regular fa-envelope"></i>
-              <input
-                type="email"
-                id="contact-correo"
-                placeholder="Correo"
-                required
-              />
-            </div>
-
-            <div class="input-group textarea-group">
-              <i class="fa-regular fa-comment-dots"></i>
-              <textarea
-                id="contact-mensaje"
-                rows="4"
-                placeholder="Mensaje"
-                required
-              ></textarea>
-            </div>
-
-            <button type="submit" class="btn-send-contact">
-              <i class="fa-regular fa-paper-plane"></i> Enviar
-            </button>
-            <p class="contact-feedback" id="contact-feedback"></p>
-          </form>
-        </div>
-      </section>
+      ></section>
     </main>
 
     <script src="script.js"></script>

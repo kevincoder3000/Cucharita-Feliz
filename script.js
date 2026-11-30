@@ -2,8 +2,6 @@
    CUCHARITA FELIZ - JAVASCRIPT
    ========================================= */
 
-// LISTA ORIGINAL DE PRODUCTOS
-
 const PRODUCTOS_POSTRES = [
   {
     id: 1,
@@ -12,7 +10,7 @@ const PRODUCTOS_POSTRES = [
     precio: 18.0,
     porciones: '8 porciones',
     conservantes: 'Sin conservantes',
-    destacado: false,
+    destacado: true,
     descripcion:
       'Deliciosa torta esponjosa de chocolate, con relleno cremoso y cobertura de ganache.'
   },
@@ -77,12 +75,19 @@ const PRODUCTOS_POSTRES = [
     conservantes: 'Sin conservantes',
     destacado: true,
     descripcion: 'Brownie húmedo por dentro y ligeramente crocante por fuera.'
+  },
+  {
+    id: 8,
+    nombre: 'Galletas con Chispas',
+    categoria: 'Galletas',
+    precio: 5.0,
+    porciones: '3 unidades',
+    conservantes: 'Sin conservantes',
+    destacado: false,
+    descripcion:
+      'Galletas suaves por dentro y doradas con chispas de chocolate.'
   }
 ];
-
-/* =========================================
-   IMÁGENES DE LOS PRODUCTOS
-   ========================================= */
 
 const IMAGENES_POSTRES = {
   1: 'img/torta-chocolate.png',
@@ -91,418 +96,254 @@ const IMAGENES_POSTRES = {
   4: 'img/cupcake-vainilla.png',
   5: 'img/cupcake-chocolate.png',
   6: 'img/postre-vaso.png',
-  7: 'img/brownie.png'
+  7: 'img/brownie.png',
+  8: 'img/galletas.png'
 };
 
-/* =========================================
-   VARIABLES DEL CARRITO Y FAVORITOS
-   ========================================= */
-
 let carrito = [];
-let favoritos = [];
 let productoSeleccionado = 1;
-
-/* =========================================
-   FUNCIONES PRINCIPALES
-   ========================================= */
+let categoriaActual = 'Todos';
 
 document.addEventListener('DOMContentLoaded', () => {
-  // ELEMENTOS DE NAVEGACIÓN ORIGINALES
-
-  const childCards = document.querySelectorAll('.child-card');
   const navItems = document.querySelectorAll('.nav-link[data-route]');
   const viewSections = document.querySelectorAll('.view-section');
-  // Manejo del formulario de Contacto
-  const contactForm = document.getElementById('contact-form');
-  if (contactForm) {
-    contactForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const nombre = document.getElementById('contact-nombre').value.trim();
-      const feedback = document.getElementById('contact-feedback');
-
-      feedback.textContent = `¡Gracias ${nombre}! Hemos recibido tu mensaje.`;
-      contactForm.reset();
-
-      setTimeout(() => {
-        feedback.textContent = '';
-      }, 4000);
-    });
-  }
-
-  // FORMATO DE PRECIOS
+  const categoryItems = document.querySelectorAll('.category-item');
+  const buscarInput = document.getElementById('buscar-postre');
 
   function formatoPrecio(precio) {
     return 'S/ ' + precio.toFixed(2);
   }
 
-  // BUSCAR PRODUCTO POR ID
-
   function buscarProducto(id) {
     return PRODUCTOS_POSTRES.find((producto) => producto.id === id);
   }
 
-  // OBTENER IMAGEN
-
   function obtenerImagen(id) {
-    return IMAGENES_POSTRES[id];
+    return IMAGENES_POSTRES[id] || '';
   }
 
-  // CREAR TARJETA DE PRODUCTO
-
-  function crearTarjeta(postre) {
-    const favorito = favoritos.includes(postre.id);
+  function crearTarjetaCatalogo(postre) {
+    const imgSrc = obtenerImagen(postre.id);
 
     return `
-      <article class="product-card">
+      <article class="catalog-card">
+        <div>
+          <div class="catalog-card-img" data-detalle="${postre.id}" title="Ver detalle">
+            ${
+              imgSrc
+                ? `<img
+                    src="${imgSrc}"
+                    alt="${postre.nombre}"
+                    onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';"
+                  >
+                  <i class="fa-solid fa-cake-candles" style="display:none;"></i>`
+                : `<i class="fa-solid fa-cake-candles"></i>`
+            }
+          </div>
 
-        <button
-          class="product-photo"
-          data-detalle="${postre.id}"
-          title="Ver producto"
-        >
-          <img
-            src="${obtenerImagen(postre.id)}"
-            alt="${postre.nombre}"
-            onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
-          >
-          <i
-            class="fa-solid fa-cake-candles"
-            style="display:none; font-size:55px; color:#ed326b;"
-          ></i>
-        </button>
-
-        <button
-          class="heart-btn ${favorito ? 'selected' : ''}"
-          data-favorito="${postre.id}"
-          title="Favoritos"
-        >
-          <i class="${favorito ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
-        </button>
-
-        <div class="product-meta">
-
-          <div class="product-title">
+          <h3 class="catalog-card-title" data-detalle="${postre.id}">
             ${postre.nombre}
-          </div>
-
-          <div class="product-price">
-            ${formatoPrecio(postre.precio)}
-          </div>
-
-          <button
-            class="btn-pink add-btn"
-            data-agregar="${postre.id}"
-          >
-            <i class="fa-solid fa-cart-shopping"></i>
-            Agregar
-          </button>
-
+          </h3>
         </div>
 
+        <div class="catalog-card-bottom">
+          <span class="catalog-card-price">${formatoPrecio(postre.precio)}</span>
+          <button
+            type="button"
+            class="btn-cart-circle"
+            data-agregar="${postre.id}"
+            title="Agregar al carrito"
+            aria-label="Agregar ${postre.nombre} al carrito"
+          >
+            <i class="fa-solid fa-cart-shopping"></i>
+          </button>
+        </div>
       </article>
     `;
   }
 
-  /* =========================================
-     MOSTRAR PRODUCTOS DESTACADOS
-     ========================================= */
-
   function renderDestacados() {
     const container = document.getElementById('featured-list');
-
     if (!container) return;
 
-    // Conservamos los 3 destacados originales.
-    // Agregamos la torta de chocolate para mostrar 4.
-
-    const destacados = PRODUCTOS_POSTRES.filter(
-      (item) => item.destacado || item.id === 1
-    );
-
+    const destacados = PRODUCTOS_POSTRES.filter((item) => item.destacado);
     container.innerHTML = destacados
-      .map((postre) => crearTarjeta(postre))
+      .map((postre) => crearTarjetaCatalogo(postre))
       .join('');
   }
 
-  /* =========================================
-     MOSTRAR CATÁLOGO
-     ========================================= */
+  function filtrarYRenderizarCatalogo() {
+    const grid = document.getElementById('catalog-grid');
+    if (!grid) return;
 
-  function renderCatalogo() {
-    const container = document.getElementById('view-catalogo');
+    const texto = buscarInput ? buscarInput.value.trim().toLowerCase() : '';
 
-    if (!container) return;
+    const filtrados = PRODUCTOS_POSTRES.filter((postre) => {
+      const coincideCategoria =
+        categoriaActual === 'Todos' || postre.categoria === categoriaActual;
+      const coincideTexto =
+        !texto ||
+        postre.nombre.toLowerCase().includes(texto) ||
+        postre.categoria.toLowerCase().includes(texto);
 
-    container.innerHTML = `
-      <div style="padding:25px;">
+      return coincideCategoria && coincideTexto;
+    });
 
-        <h1>Nuestro catálogo</h1>
-
-        <p style="margin:15px 0;">
-          Encuentra tus postres favoritos.
+    if (filtrados.length === 0) {
+      grid.innerHTML = `
+        <p style="grid-column: 1 / -1; color: #7a4b3e; padding: 12px 0;">
+          No se encontraron postres en esta categoría o búsqueda.
         </p>
-
-        <input
-          type="text"
-          id="buscar-postre"
-          placeholder="Buscar postre..."
-          style="
-            padding:12px;
-            width:100%;
-            max-width:400px;
-            margin-bottom:25px;
-            border:1px solid #ed326b;
-            border-radius:15px;
-          "
-        >
-
-        <div class="featured-grid" id="lista-catalogo">
-        </div>
-
-      </div>
-    `;
-
-    mostrarProductosCatalogo(PRODUCTOS_POSTRES);
-
-    document
-      .getElementById('buscar-postre')
-      .addEventListener('input', function () {
-        const texto = this.value.toLowerCase();
-
-        const resultados = PRODUCTOS_POSTRES.filter((postre) =>
-          postre.nombre.toLowerCase().includes(texto)
-        );
-
-        mostrarProductosCatalogo(resultados);
-      });
-  }
-
-  // FILTRAR PRODUCTOS DEL CATÁLOGO
-
-  function mostrarProductosCatalogo(lista) {
-    const container = document.getElementById('lista-catalogo');
-
-    if (!container) return;
-
-    if (lista.length === 0) {
-      container.innerHTML = '<p>No se encontraron productos.</p>';
+      `;
       return;
     }
 
-    container.innerHTML = lista.map((postre) => crearTarjeta(postre)).join('');
+    grid.innerHTML = filtrados
+      .map((postre) => crearTarjetaCatalogo(postre))
+      .join('');
   }
 
-  /* =========================================
-     DETALLE DEL PRODUCTO
-     ========================================= */
+  if (buscarInput) {
+    buscarInput.addEventListener('input', filtrarYRenderizarCatalogo);
+  }
+
+  categoryItems.forEach((item) => {
+    item.addEventListener('click', () => {
+      categoryItems.forEach((li) => li.classList.remove('active'));
+      item.classList.add('active');
+      categoriaActual = item.dataset.category || 'Todos';
+      filtrarYRenderizarCatalogo();
+    });
+  });
 
   function renderDetalle() {
     const postre = buscarProducto(productoSeleccionado);
-
-    if (!postre) return;
-
     const container = document.getElementById('view-detalle');
+    if (!postre || !container) return;
+
+    const imgSrc = obtenerImagen(postre.id);
 
     container.innerHTML = `
-      <div style="padding:30px;">
+      <div style="background:#fff; border:1.5px solid #f3e4e8; border-radius:20px; padding:28px;">
+        <button class="btn-pink" data-route="catalogo" style="margin-bottom:20px;">
+          <i class="fa-solid fa-arrow-left"></i> Volver al catálogo
+        </button>
 
-        <h1>${postre.nombre}</h1>
-
-        <div style="
-          display:flex;
-          flex-wrap:wrap;
-          gap:35px;
-          margin-top:25px;
-        ">
-
-          <div style="flex:1; min-width:250px;">
-
-            <img
-              src="${obtenerImagen(postre.id)}"
-              alt="${postre.nombre}"
-              style="
-                width:100%;
-                max-width:400px;
-                border-radius:25px;
-              "
-            >
-
+        <div style="display:flex; flex-wrap:wrap; gap:30px; align-items:center;">
+          <div style="flex:1; min-width:240px; max-width:360px; background:#fde8ee; border-radius:18px; overflow:hidden; height:250px; display:flex; align-items:center; justify-content:center;">
+            ${
+              imgSrc
+                ? `<img src="${imgSrc}" alt="${postre.nombre}" style="width:100%; height:100%; object-fit:cover;" onerror="this.style.display='none';">`
+                : `<i class="fa-solid fa-cake-candles" style="font-size:4rem; color:#ef2b6b;"></i>`
+            }
           </div>
 
           <div style="flex:1; min-width:250px;">
-
-            <h2 style="color:#ed326b;">
+            <h1 style="font-size:2rem; margin-bottom:8px;">${postre.nombre}</h1>
+            <p style="font-size:1.5rem; font-weight:700; color:#ef2b6b; margin-bottom:14px;">
               ${formatoPrecio(postre.precio)}
-            </h2>
-
-            <p style="margin:20px 0;">
+            </p>
+            <p style="color:#7a4b3e; margin-bottom:16px; line-height:1.5;">
               ${postre.descripcion}
             </p>
+            <p style="margin-bottom:6px;"><strong>Categoría:</strong> ${postre.categoria}</p>
+            <p style="margin-bottom:6px;"><strong>Porciones:</strong> ${postre.porciones}</p>
+            <p style="margin-bottom:20px;"><strong>${postre.conservantes}</strong></p>
 
-            <p><strong>Categoría:</strong> ${postre.categoria}</p>
-
-            <p><strong>Porciones:</strong> ${postre.porciones}</p>
-
-            <p><strong>${postre.conservantes}</strong></p>
-
-            <br>
-
-            <button
-              class="btn-pink"
-              data-agregar="${postre.id}"
-            >
-              <i class="fa-solid fa-cart-shopping"></i>
-              Agregar al carrito
+            <button class="btn-pink" data-agregar="${postre.id}">
+              <i class="fa-solid fa-cart-shopping"></i> Agregar al carrito
             </button>
-
           </div>
-
         </div>
-
       </div>
     `;
   }
 
-  /* =========================================
-     AGREGAR AL CARRITO
-     ========================================= */
-
   function agregarCarrito(id) {
     const postre = buscarProducto(id);
-
     if (!postre) return;
 
     const existente = carrito.find((item) => item.id === id);
-
     if (existente) {
       existente.cantidad++;
     } else {
-      carrito.push({
-        id: id,
-        cantidad: 1
-      });
+      carrito.push({ id, cantidad: 1 });
     }
 
     actualizarContador();
-
-    alert(postre.nombre + ' agregado al carrito');
   }
 
-  /* =========================================
-     ACTUALIZAR CONTADOR
-     ========================================= */
-
   function actualizarContador() {
-    let cantidad = 0;
-
-    carrito.forEach((item) => {
-      cantidad += item.cantidad;
-    });
-
+    const totalUnidades = carrito.reduce((acc, item) => acc + item.cantidad, 0);
     const contador = document.getElementById('cart-count');
-
     if (contador) {
-      contador.textContent = cantidad;
+      contador.textContent = totalUnidades;
     }
   }
 
-  /* =========================================
-     MOSTRAR CARRITO
-     ========================================= */
-
   function renderCarrito() {
     const container = document.getElementById('view-carrito');
-
     if (!container) return;
 
-    let contenido = `
-      <div style="padding:25px;">
-        <h1>Mi carrito de compras</h1>
+    let html = `
+      <div style="background:#fff; border:1.5px solid #f3e4e8; border-radius:20px; padding:28px;">
+        <h1 style="margin-bottom:18px;">Tu carrito</h1>
     `;
 
     if (carrito.length === 0) {
-      contenido += `
-        <p style="margin:20px 0;">
-          Tu carrito está vacío.
-        </p>
-
-        <button class="btn-pink" data-route="catalogo">
-          Ver catálogo
-        </button>
+      html += `
+        <p style="color:#7a4b3e; margin-bottom:18px;">Tu carrito está vacío.</p>
+        <button class="btn-pink" data-route="catalogo">Ir al catálogo</button>
       `;
     } else {
       let total = 0;
 
       carrito.forEach((item) => {
         const postre = buscarProducto(item.id);
+        if (!postre) return;
 
         const subtotal = postre.precio * item.cantidad;
-
         total += subtotal;
 
-        contenido += `
-          <div style="
-            display:flex;
-            align-items:center;
-            justify-content:space-between;
-            flex-wrap:wrap;
-            gap:15px;
-            padding:20px;
-            margin-top:15px;
-            background:#ffe4e5;
-            border-radius:20px;
-          ">
-
+        html += `
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; padding:16px; margin-bottom:12px; background:#fff5f8; border-radius:14px;">
             <div>
-              <h3>${postre.nombre}</h3>
-              <p>${formatoPrecio(postre.precio)}</p>
+              <h3 style="font-size:1.1rem;">${postre.nombre}</h3>
+              <span style="color:#7a4b3e;">${formatoPrecio(postre.precio)}</span>
             </div>
 
-            <div>
-              <button data-restar="${postre.id}">−</button>
-
+            <div style="display:flex; align-items:center; gap:10px;">
+              <button type="button" data-restar="${postre.id}" style="width:28px; height:28px; border-radius:50%; border:1px solid #ef2b6b; background:#fff; color:#ef2b6b; cursor:pointer; font-weight:700;">−</button>
               <strong>${item.cantidad}</strong>
-
-              <button data-sumar="${postre.id}">+</button>
+              <button type="button" data-sumar="${postre.id}" style="width:28px; height:28px; border-radius:50%; border:none; background:#ef2b6b; color:#fff; cursor:pointer; font-weight:700;">+</button>
             </div>
 
             <strong>${formatoPrecio(subtotal)}</strong>
 
-            <button data-eliminar="${postre.id}">
+            <button type="button" data-eliminar="${postre.id}" title="Eliminar" style="background:none; border:none; color:#ef2b6b; cursor:pointer; font-size:1.1rem;">
               <i class="fa-solid fa-trash"></i>
             </button>
-
           </div>
         `;
       });
 
-      contenido += `
-        <h2 style="margin:25px 0; text-align:right;">
-          Total: ${formatoPrecio(total)}
-        </h2>
-
-        <button class="btn-pink" data-route="pedido">
-          Finalizar pedido
-        </button>
+      html += `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px; padding-top:16px; border-top:1.5px solid #f3e4e8;">
+          <strong style="font-size:1.35rem;">Total: ${formatoPrecio(total)}</strong>
+          <button class="btn-pink" data-route="pedido">Finalizar pedido</button>
+        </div>
       `;
     }
 
-    contenido += '</div>';
-
-    container.innerHTML = contenido;
+    html += `</div>`;
+    container.innerHTML = html;
   }
-
-  /* =========================================
-     MODIFICAR CANTIDADES
-     ========================================= */
 
   function cambiarCantidad(id, cambio) {
     const item = carrito.find((producto) => producto.id === id);
-
     if (!item) return;
 
     item.cantidad += cambio;
-
     if (item.cantidad <= 0) {
       carrito = carrito.filter((producto) => producto.id !== id);
     }
@@ -511,384 +352,273 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCarrito();
   }
 
-  // ELIMINAR PRODUCTO
-
   function eliminarProducto(id) {
     carrito = carrito.filter((producto) => producto.id !== id);
-
     actualizarContador();
     renderCarrito();
   }
 
-  /* =========================================
-     FAVORITOS
-     ========================================= */
-
-  function cambiarFavorito(id) {
-    if (favoritos.includes(id)) {
-      favoritos = favoritos.filter((productoId) => productoId !== id);
-    } else {
-      favoritos.push(id);
-    }
-
-    renderDestacados();
-
-    // Actualizar catálogo solo si existe
-    if (document.getElementById('lista-catalogo')) {
-      const buscador = document.getElementById('buscar-postre');
-      const texto = buscador ? buscador.value.toLowerCase() : '';
-
-      const resultados = PRODUCTOS_POSTRES.filter((postre) =>
-        postre.nombre.toLowerCase().includes(texto)
-      );
-
-      mostrarProductosCatalogo(resultados);
-    }
-  }
-
-  /* =========================================
-     FINALIZAR PEDIDO
-     ========================================= */
-
   function renderPedido() {
     const container = document.getElementById('view-pedido');
+    if (!container) return;
 
     container.innerHTML = `
-      <div style="padding:25px;">
+      <div style="background:#fff; border:1.5px solid #f3e4e8; border-radius:20px; padding:28px; max-width:520px;">
+        <h1 style="margin-bottom:10px;">Finalizar pedido</h1>
+        <p style="color:#7a4b3e; margin-bottom:20px;">Completa tus datos para registrar tu pedido de demostración.</p>
 
-        <h1>Finalizar pedido</h1>
-
-        <p style="margin:15px 0;">
-          Completa tus datos para continuar.
-        </p>
-
-        <form id="form-pedido" style="
-          display:flex;
-          flex-direction:column;
-          gap:15px;
-          max-width:450px;
-        ">
-
-          <input
-            type="text"
-            name="nombre"
-            placeholder="Nombre completo"
-            required
-            style="padding:12px;"
-          >
-
-          <input
-            type="tel"
-            name="telefono"
-            placeholder="Teléfono"
-            required
-            style="padding:12px;"
-          >
-
-          <input
-            type="text"
-            name="direccion"
-            placeholder="Dirección"
-            required
-            style="padding:12px;"
-          >
-
-          <button type="submit" class="btn-pink">
-            Confirmar pedido
-          </button>
-
+        <form id="form-pedido" style="display:flex; flex-direction:column; gap:14px;">
+          <input type="text" name="nombre" placeholder="Nombre completo" required style="padding:11px 14px; border-radius:12px; border:1.5px solid #edd6dc; font-family:inherit;">
+          <input type="tel" name="telefono" placeholder="Teléfono" required style="padding:11px 14px; border-radius:12px; border:1.5px solid #edd6dc; font-family:inherit;">
+          <input type="text" name="direccion" placeholder="Dirección" required style="padding:11px 14px; border-radius:12px; border:1.5px solid #edd6dc; font-family:inherit;">
+          <button type="submit" class="btn-pink">Confirmar pedido</button>
         </form>
-
-        <p style="margin-top:15px;">
-          Este formulario es una demostración académica.
-        </p>
-
       </div>
     `;
   }
-
-  /* =========================================
-     NOSOTROS
-     ========================================= */
 
   function renderNosotros() {
-    document.getElementById('view-nosotros').innerHTML = `
-      <div style="padding:30px;">
+    const container = document.getElementById('view-nosotros');
+    if (!container) return;
 
-        <h1>Nosotros</h1>
+    container.innerHTML = `
+      <div class="about-wrapper">
+        <div class="about-hero">
+          <div class="about-image-box">
+            <img
+              src="img/nosotros-cupcakes.jpg"
+              alt="Cupcakes de Cucharita Feliz"
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';"
+            >
+            <i class="fa-solid fa-cake-candles about-image-fallback" style="display:none;"></i>
+          </div>
 
-        <p style="margin-top:20px; line-height:1.8;">
-          En Cucharita Feliz nos dedicamos a preparar
-          deliciosos postres artesanales, elaborados
-          con cariño y dedicación.
-        </p>
+          <div class="about-content">
+            <h2 class="about-title">
+              <span>Sobre Nosotros</span>
+              <i class="fa-regular fa-heart"></i>
+            </h2>
+            <p class="about-description">
+              Somos Cucharita Feliz, un emprendimiento dedicado a endulzar tus
+              momentos especiales con postres caseros, frescos y elaborados con
+              ingredientes de calidad.
+            </p>
+          </div>
+        </div>
 
-        <p style="margin-top:15px; line-height:1.8;">
-          Queremos que cada postre sea una oportunidad
-          para compartir momentos especiales.
-        </p>
+        <div class="about-values-grid">
+          <article class="about-value-card">
+            <i class="fa-solid fa-cookie-bite"></i>
+            <span>Calidad<br>casera</span>
+          </article>
 
-        <br>
+          <article class="about-value-card">
+            <i class="fa-regular fa-heart"></i>
+            <span>Pasión<br>por lo dulce</span>
+          </article>
 
-        <button class="btn-pink" data-route="catalogo">
-          Ver nuestros postres
-        </button>
-
+          <article class="about-value-card">
+            <i class="fa-solid fa-leaf"></i>
+            <span>Ingredientes<br>frescos</span>
+          </article>
+        </div>
       </div>
     `;
   }
-
-  /* =========================================
-     CONTACTO
-     ========================================= */
 
   function renderContacto() {
-    document.getElementById('view-contacto').innerHTML = `
-      <div style="padding:30px;">
+    const container = document.getElementById('view-contacto');
+    if (!container) return;
 
-        <h1>Contáctanos</h1>
+    container.innerHTML = `
+      <div class="contact-wrapper">
+        <div class="contact-header">
+          <div class="contact-sparkles" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <h2>Contáctanos</h2>
+        </div>
 
-        <p style="margin:20px 0;">
-          ¿Tienes alguna consulta?
-          Escríbenos.
-        </p>
+        <div class="contact-layout">
+          <div class="contact-info">
+            <ul class="contact-details">
+              <li>
+                <i class="fa-solid fa-phone"></i>
+                <span>+51 987 654 321</span>
+              </li>
+              <li>
+                <i class="fa-regular fa-envelope"></i>
+                <span>info@cucharitafeliz.pe</span>
+              </li>
+              <li>
+                <i class="fa-solid fa-location-dot"></i>
+                <span>Lima, Perú</span>
+              </li>
+            </ul>
 
-        <form id="form-contacto" style="
-          display:flex;
-          flex-direction:column;
-          gap:15px;
-          max-width:450px;
-        ">
+            <div class="contact-socials">
+              <a
+                href="#contacto"
+                class="contact-social-btn ig"
+                aria-label="Instagram"
+                title="Instagram"
+              >
+                <i class="fa-brands fa-instagram"></i>
+              </a>
+              <a
+                href="#contacto"
+                class="contact-social-btn fb"
+                aria-label="Facebook"
+                title="Facebook"
+              >
+                <i class="fa-brands fa-facebook-f"></i>
+              </a>
+              <a
+                href="#contacto"
+                class="contact-social-btn tt"
+                aria-label="TikTok"
+                title="TikTok"
+              >
+                <i class="fa-brands fa-tiktok"></i>
+              </a>
+            </div>
+          </div>
 
-          <input
-            type="text"
-            name="nombre"
-            placeholder="Tu nombre"
-            required
-            style="padding:12px;"
-          >
+          <form class="contact-form" id="form-contacto">
+            <div class="contact-input-box">
+              <i class="fa-regular fa-user"></i>
+              <input
+                type="text"
+                name="nombre"
+                placeholder="Nombre"
+                required
+              >
+            </div>
 
-          <input
-            type="email"
-            name="correo"
-            placeholder="Correo electrónico"
-            required
-            style="padding:12px;"
-          >
+            <div class="contact-input-box">
+              <i class="fa-regular fa-envelope"></i>
+              <input
+                type="email"
+                name="correo"
+                placeholder="Correo"
+                required
+              >
+            </div>
 
-          <textarea
-            name="mensaje"
-            placeholder="Escribe tu mensaje"
-            required
-            rows="4"
-            style="padding:12px;"
-          ></textarea>
+            <div class="contact-input-box contact-textarea-box">
+              <i class="fa-regular fa-comment-dots"></i>
+              <textarea
+                name="mensaje"
+                rows="4"
+                placeholder="Mensaje"
+                required
+              ></textarea>
+            </div>
 
-          <button class="btn-pink" type="submit">
-            Enviar mensaje
-          </button>
+            <button type="submit" class="btn-contact-send">
+              <i class="fa-regular fa-paper-plane"></i>
+              <span>Enviar</span>
+            </button>
 
-        </form>
-
+            <p class="contact-feedback" id="contact-feedback"></p>
+          </form>
+        </div>
       </div>
     `;
   }
-
-  /* =========================================
-     NAVEGACIÓN ORIGINAL
-     ========================================= */
 
   function navigateTo(routeName) {
     const targetSection = document.getElementById(`view-${routeName}`);
-
     if (!targetSection) return;
 
-    // Ocultar todas las vistas
-
-    viewSections.forEach((section) => {
-      section.classList.remove('active');
-    });
-
-    // Mostrar la vista elegida
-
+    viewSections.forEach((section) => section.classList.remove('active'));
     targetSection.classList.add('active');
 
-    // Actualizar tarjetas del mapa del sitio
-
-    childCards.forEach((card) => {
-      const isMatch = card.dataset.route === routeName;
-
-      card.classList.toggle('active', isMatch);
-    });
     navItems.forEach((item) => {
-      const isMatch = item.dataset.route === routeName;
-
-      item.classList.toggle('active', isMatch);
+      item.classList.toggle('active', item.dataset.route === routeName);
     });
 
-    // Cargar contenido según la sección
-
-    // if (routeName === 'catalogo') {
-    //   renderCatalogo();
-    // }
-
-    if (routeName === 'detalle') {
-      renderDetalle();
-    }
-
-    if (routeName === 'carrito') {
-      renderCarrito();
-    }
-
-    if (routeName === 'pedido') {
-      renderPedido();
-    }
-
-    if (routeName === 'nosotros') {
-      renderNosotros();
-    }
-
-    if (routeName === 'contacto') {
-      renderContacto();
-    }
-
-    // Conservar navegación mediante hash
+    if (routeName === 'catalogo') filtrarYRenderizarCatalogo();
+    if (routeName === 'detalle') renderDetalle();
+    if (routeName === 'carrito') renderCarrito();
+    if (routeName === 'pedido') renderPedido();
+    if (routeName === 'nosotros') renderNosotros();
+    if (routeName === 'contacto') renderContacto();
 
     window.history.replaceState(null, '', `#${routeName}`);
-
-    // Volver arriba
-
     window.scrollTo(0, 0);
   }
 
-  /* =========================================
-     EVENTOS DE BOTONES
-     ========================================= */
-
-  document.addEventListener('click', function (evento) {
-    // BOTÓN AGREGAR
-
+  document.addEventListener('click', (evento) => {
     const botonAgregar = evento.target.closest('[data-agregar]');
-
     if (botonAgregar) {
       agregarCarrito(Number(botonAgregar.dataset.agregar));
-
       return;
     }
 
-    // VER DETALLE
-
     const botonDetalle = evento.target.closest('[data-detalle]');
-
     if (botonDetalle) {
       productoSeleccionado = Number(botonDetalle.dataset.detalle);
-
       navigateTo('detalle');
       return;
     }
 
-    // FAVORITOS
-
-    const botonFavorito = evento.target.closest('[data-favorito]');
-
-    if (botonFavorito) {
-      cambiarFavorito(Number(botonFavorito.dataset.favorito));
-
-      return;
-    }
-
-    // SUMAR CANTIDAD
-
     const botonSumar = evento.target.closest('[data-sumar]');
-
     if (botonSumar) {
       cambiarCantidad(Number(botonSumar.dataset.sumar), 1);
-
       return;
     }
-
-    // RESTAR CANTIDAD
 
     const botonRestar = evento.target.closest('[data-restar]');
-
     if (botonRestar) {
       cambiarCantidad(Number(botonRestar.dataset.restar), -1);
-
       return;
     }
-
-    // ELIMINAR
 
     const botonEliminar = evento.target.closest('[data-eliminar]');
-
     if (botonEliminar) {
       eliminarProducto(Number(botonEliminar.dataset.eliminar));
-
       return;
     }
 
-    // NAVEGAR ENTRE SECCIONES
-
     const botonRuta = evento.target.closest('[data-route]');
-
     if (botonRuta) {
       navigateTo(botonRuta.dataset.route);
     }
   });
 
-  /* =========================================
-     EVENTOS DE FORMULARIOS
-     ========================================= */
-
-  document.addEventListener('submit', function (evento) {
-    // FORMULARIO DE PEDIDO
-
+  document.addEventListener('submit', (evento) => {
     if (evento.target.id === 'form-pedido') {
       evento.preventDefault();
-
       if (carrito.length === 0) {
         alert('Primero agrega productos al carrito.');
         return;
       }
-
-      alert(
-        'Pedido de demostración registrado. ' +
-          'No se ha enviado ningún pedido real.'
-      );
-
+      alert('Pedido de demostración registrado.');
       carrito = [];
       actualizarContador();
-
       evento.target.reset();
-
       navigateTo('inicio');
     }
-
-    // FORMULARIO DE CONTACTO
-
+    const feedback = document.getElementById('contact-feedback');
+    if (feedback) {
+      feedback.textContent =
+        '¡Gracias por escribirnos! Mensaje de demostración registrado.';
+    }
     if (evento.target.id === 'form-contacto') {
       evento.preventDefault();
-
-      alert(
-        'Mensaje de demostración registrado. ' +
-          'No se ha enviado a ningún correo.'
-      );
-
+      alert('Mensaje de demostración enviado.');
       evento.target.reset();
     }
   });
 
-  /* =========================================
-     INICIAR PÁGINA
-     ========================================= */
-
   renderDestacados();
+  filtrarYRenderizarCatalogo();
   actualizarContador();
 
-  // Restaurar ruta inicial de la URL
-
   const initialHash = window.location.hash.replace('#', '');
-
   if (initialHash) {
     navigateTo(initialHash);
   }
