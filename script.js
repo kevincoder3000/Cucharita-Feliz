@@ -91,7 +91,7 @@ const PRODUCTOS_POSTRES = [
 
 const IMAGENES_POSTRES = {
   1: 'img/torta-chocolate.png',
-  2: 'img/torta-fresa.png',
+  2: 'img/postre-vaso.png',
   3: 'img/torta-limon.png',
   4: 'img/cupcake-vainilla.png',
   5: 'img/cupcake-chocolate.png',
@@ -103,6 +103,12 @@ const IMAGENES_POSTRES = {
 let carrito = [];
 let productoSeleccionado = 1;
 let categoriaActual = 'Todos';
+let pasoPedido = 1;
+let datosPedido = {
+  nombre: '',
+  telefono: '',
+  correo: ''
+};
 
 document.addEventListener('DOMContentLoaded', () => {
   const navItems = document.querySelectorAll('.nav-link[data-route]');
@@ -286,51 +292,72 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!container) return;
 
     let html = `
-      <div style="background:#fff; border:1.5px solid #f3e4e8; border-radius:20px; padding:28px;">
-        <h1 style="margin-bottom:18px;">Tu carrito</h1>
+      <div class="cart-wrapper">
+        <h1 class="cart-title">Tu carrito</h1>
     `;
 
     if (carrito.length === 0) {
       html += `
-        <p style="color:#7a4b3e; margin-bottom:18px;">Tu carrito está vacío.</p>
-        <button class="btn-pink" data-route="catalogo">Ir al catálogo</button>
+        <div class="cart-empty">
+          <p>Tu carrito está vacío.</p>
+          <button class="btn-pink" data-route="catalogo">Ir al catálogo</button>
+        </div>
       `;
     } else {
       let total = 0;
+
+      html += `<div class="cart-items-list">`;
 
       carrito.forEach((item) => {
         const postre = buscarProducto(item.id);
         if (!postre) return;
 
+        const imgSrc = obtenerImagen(postre.id);
         const subtotal = postre.precio * item.cantidad;
         total += subtotal;
 
         html += `
-          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; padding:16px; margin-bottom:12px; background:#fff5f8; border-radius:14px;">
-            <div>
-              <h3 style="font-size:1.1rem;">${postre.nombre}</h3>
-              <span style="color:#7a4b3e;">${formatoPrecio(postre.precio)}</span>
+          <article class="cart-item-row">
+            <div class="cart-item-thumb" data-detalle="${postre.id}">
+              ${
+                imgSrc
+                  ? `<img src="${imgSrc}" alt="${postre.nombre}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+                     <i class="fa-solid fa-cake-candles" style="display:none;"></i>`
+                  : `<i class="fa-solid fa-cake-candles"></i>`
+              }
             </div>
 
-            <div style="display:flex; align-items:center; gap:10px;">
-              <button type="button" data-restar="${postre.id}" style="width:28px; height:28px; border-radius:50%; border:1px solid #ef2b6b; background:#fff; color:#ef2b6b; cursor:pointer; font-weight:700;">−</button>
-              <strong>${item.cantidad}</strong>
-              <button type="button" data-sumar="${postre.id}" style="width:28px; height:28px; border-radius:50%; border:none; background:#ef2b6b; color:#fff; cursor:pointer; font-weight:700;">+</button>
+            <div class="cart-item-info">
+              <h3 class="cart-item-name" data-detalle="${postre.id}">${postre.nombre}</h3>
+              <span class="cart-item-price">${formatoPrecio(postre.precio)}</span>
             </div>
 
-            <strong>${formatoPrecio(subtotal)}</strong>
+            <div class="cart-qty-control">
+              <button type="button" class="qty-btn" data-restar="${postre.id}" aria-label="Disminuir cantidad">−</button>
+              <span class="qty-value">${item.cantidad}</span>
+              <button type="button" class="qty-btn" data-sumar="${postre.id}" aria-label="Aumentar cantidad">+</button>
+            </div>
 
-            <button type="button" data-eliminar="${postre.id}" title="Eliminar" style="background:none; border:none; color:#ef2b6b; cursor:pointer; font-size:1.1rem;">
-              <i class="fa-solid fa-trash"></i>
+            <button type="button" class="cart-remove-btn" data-eliminar="${postre.id}" title="Eliminar" aria-label="Eliminar ${postre.nombre}">
+              <i class="fa-regular fa-trash-can"></i>
             </button>
-          </div>
+          </article>
         `;
       });
 
       html += `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px; padding-top:16px; border-top:1.5px solid #f3e4e8;">
-          <strong style="font-size:1.35rem;">Total: ${formatoPrecio(total)}</strong>
-          <button class="btn-pink" data-route="pedido">Finalizar pedido</button>
+        </div>
+
+        <div class="cart-total-bar">
+          <span class="cart-total-label">Total:</span>
+          <strong class="cart-total-amount">${formatoPrecio(total)}</strong>
+        </div>
+
+        <div class="cart-checkout-action">
+          <button type="button" class="btn-checkout-pill" data-route="pedido">
+            <span>Finalizar pedido</span>
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
         </div>
       `;
     }
@@ -358,20 +385,138 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCarrito();
   }
 
+  function renderStepper(pasoActual) {
+    const pasos = [
+      { num: 1, label: 'Datos' },
+      { num: 2, label: 'Envío' },
+      { num: 3, label: 'Pago' }
+    ];
+
+    return `
+      <div class="checkout-stepper" aria-label="Progreso del pedido">
+        ${pasos
+          .map((paso, idx) => {
+            const esActivo = paso.num === pasoActual;
+            const esCompletado = paso.num < pasoActual;
+            const estadoClase = esActivo
+              ? 'is-active'
+              : esCompletado
+                ? 'is-done'
+                : '';
+            const lineaClase = paso.num < pasoActual ? 'is-filled' : '';
+
+            return `
+              <div class="stepper-step ${estadoClase}">
+                <div class="stepper-circle">${paso.num}</div>
+                <span class="stepper-label">${paso.label}</span>
+              </div>
+              ${idx < pasos.length - 1 ? `<div class="stepper-line ${lineaClase}"></div>` : ''}
+            `;
+          })
+          .join('')}
+      </div>
+    `;
+  }
+
   function renderPedido() {
     const container = document.getElementById('view-pedido');
     if (!container) return;
 
-    container.innerHTML = `
-      <div style="background:#fff; border:1.5px solid #f3e4e8; border-radius:20px; padding:28px; max-width:520px;">
-        <h1 style="margin-bottom:10px;">Finalizar pedido</h1>
-        <p style="color:#7a4b3e; margin-bottom:20px;">Completa tus datos para registrar tu pedido de demostración.</p>
+    if (pasoPedido === 2) {
+      container.innerHTML = `
+        <div class="checkout-wrapper">
+          ${renderStepper(2)}
+          <h1 class="checkout-heading">Datos de Envío</h1>
+          <p class="checkout-subtext">Paso 2 de 3 — Coordinaremos la entrega para <strong>${datosPedido.nombre || 'tu pedido'}</strong>.</p>
+          <div class="checkout-actions-row">
+            <button type="button" class="btn-checkout-secondary" id="btn-volver-paso-1">
+              <i class="fa-solid fa-chevron-left"></i>
+              <span>Volver a Datos</span>
+            </button>
+            <button type="button" class="btn-checkout-pill" id="btn-ir-paso-3">
+              <span>Continuar</span>
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      `;
+      return;
+    }
 
-        <form id="form-pedido" style="display:flex; flex-direction:column; gap:14px;">
-          <input type="text" name="nombre" placeholder="Nombre completo" required style="padding:11px 14px; border-radius:12px; border:1.5px solid #edd6dc; font-family:inherit;">
-          <input type="tel" name="telefono" placeholder="Teléfono" required style="padding:11px 14px; border-radius:12px; border:1.5px solid #edd6dc; font-family:inherit;">
-          <input type="text" name="direccion" placeholder="Dirección" required style="padding:11px 14px; border-radius:12px; border:1.5px solid #edd6dc; font-family:inherit;">
-          <button type="submit" class="btn-pink">Confirmar pedido</button>
+    if (pasoPedido === 3) {
+      const total = carrito.reduce((acc, item) => {
+        const postre = buscarProducto(item.id);
+        return acc + (postre ? postre.precio * item.cantidad : 0);
+      }, 0);
+
+      container.innerHTML = `
+        <div class="checkout-wrapper">
+          ${renderStepper(3)}
+          <h1 class="checkout-heading">Pago</h1>
+          <p class="checkout-subtext">Total a pagar: <strong>${formatoPrecio(total)}</strong></p>
+          <form id="form-pedido" class="checkout-form">
+            <div class="checkout-actions-row">
+              <button type="button" class="btn-checkout-secondary" id="btn-volver-paso-2">
+                <i class="fa-solid fa-chevron-left"></i>
+                <span>Atrás</span>
+              </button>
+              <button type="submit" class="btn-checkout-pill">
+                <span>Confirmar pedido</span>
+                <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = `
+      <div class="checkout-wrapper">
+        ${renderStepper(1)}
+
+        <h1 class="checkout-heading">Datos del Cliente</h1>
+
+        <form id="form-datos-cliente" class="checkout-form">
+          <div class="checkout-field-box">
+            <i class="fa-regular fa-user"></i>
+            <input
+              type="text"
+              name="nombre"
+              placeholder="Nombre y Apellido"
+              value="${datosPedido.nombre}"
+              required
+            />
+          </div>
+
+          <div class="checkout-field-box">
+            <i class="fa-solid fa-phone"></i>
+            <input
+              type="tel"
+              name="telefono"
+              placeholder="Teléfono"
+              value="${datosPedido.telefono}"
+              required
+            />
+          </div>
+
+          <div class="checkout-field-box">
+            <i class="fa-regular fa-envelope"></i>
+            <input
+              type="email"
+              name="correo"
+              placeholder="Correo"
+              value="${datosPedido.correo}"
+              required
+            />
+          </div>
+
+          <div class="checkout-submit-wrap">
+            <button type="submit" class="btn-checkout-pill">
+              <span>Continuar</span>
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
         </form>
       </div>
     `;
@@ -543,7 +688,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (routeName === 'catalogo') filtrarYRenderizarCatalogo();
     if (routeName === 'detalle') renderDetalle();
     if (routeName === 'carrito') renderCarrito();
-    if (routeName === 'pedido') renderPedido();
+    if (routeName === 'pedido') {
+      pasoPedido = 1;
+      renderPedido();
+    }
     if (routeName === 'nosotros') renderNosotros();
     if (routeName === 'contacto') renderContacto();
 
@@ -583,6 +731,24 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    if (evento.target.closest('#btn-volver-paso-1')) {
+      pasoPedido = 1;
+      renderPedido();
+      return;
+    }
+
+    if (evento.target.closest('#btn-ir-paso-3')) {
+      pasoPedido = 3;
+      renderPedido();
+      return;
+    }
+
+    if (evento.target.closest('#btn-volver-paso-2')) {
+      pasoPedido = 2;
+      renderPedido();
+      return;
+    }
+
     const botonRuta = evento.target.closest('[data-route]');
     if (botonRuta) {
       navigateTo(botonRuta.dataset.route);
@@ -590,6 +756,19 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.addEventListener('submit', (evento) => {
+    if (evento.target.id === 'form-datos-cliente') {
+      evento.preventDefault();
+      const formData = new FormData(evento.target);
+      datosPedido = {
+        nombre: String(formData.get('nombre') || '').trim(),
+        telefono: String(formData.get('telefono') || '').trim(),
+        correo: String(formData.get('correo') || '').trim()
+      };
+      pasoPedido = 2;
+      renderPedido();
+      return;
+    }
+
     if (evento.target.id === 'form-pedido') {
       evento.preventDefault();
       if (carrito.length === 0) {
@@ -598,17 +777,21 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       alert('Pedido de demostración registrado.');
       carrito = [];
+      pasoPedido = 1;
+      datosPedido = { nombre: '', telefono: '', correo: '' };
       actualizarContador();
       evento.target.reset();
       navigateTo('inicio');
+      return;
     }
-    const feedback = document.getElementById('contact-feedback');
-    if (feedback) {
-      feedback.textContent =
-        '¡Gracias por escribirnos! Mensaje de demostración registrado.';
-    }
+
     if (evento.target.id === 'form-contacto') {
       evento.preventDefault();
+      const feedback = document.getElementById('contact-feedback');
+      if (feedback) {
+        feedback.textContent =
+          '¡Gracias por escribirnos! Mensaje de demostración registrado.';
+      }
       alert('Mensaje de demostración enviado.');
       evento.target.reset();
     }
